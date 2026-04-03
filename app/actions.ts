@@ -1,0 +1,28 @@
+'use server'
+
+import { createClient } from '@/lib/supabase/server'
+import { revalidatePath } from 'next/cache'
+
+export async function addTodo(formData: FormData) {
+  const title = (formData.get('title') as string).trim()
+  if (!title) return
+
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return
+
+  await supabase.from('todos').insert({ title, user_id: user.id })
+  revalidatePath('/')
+}
+
+export async function toggleTodo(id: string, isComplete: boolean) {
+  const supabase = await createClient()
+  await supabase.from('todos').update({ is_complete: isComplete }).eq('id', id)
+  revalidatePath('/')
+}
+
+export async function deleteTodo(id: string) {
+  const supabase = await createClient()
+  await supabase.from('todos').delete().eq('id', id)
+  revalidatePath('/')
+}
